@@ -1,6 +1,6 @@
 """Local property-graph storage for Python: open a folder and query it in-process (import graph_ted_db)."""
 
-from graph_ted_db.engine import CypherError
+from graph_ted_db.engine import CypherError, QueryDeadlineExceeded, ReadOnlyViolation
 from graph_ted_db.store import (
     EdgeRecord,
     GraphStore,
@@ -19,6 +19,8 @@ __all__ = [
     "MetaEntry",
     "MetaPathError",
     "NodeRecord",
+    "QueryDeadlineExceeded",
+    "ReadOnlyViolation",
     "Tombstone",
     "VectorRecord",
     "__version__",
