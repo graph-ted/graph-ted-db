@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections import OrderedDict
 from collections.abc import Callable
 from typing import Any
@@ -52,15 +53,54 @@ def clause_handler(cls: type) -> Callable:
     return deco
 
 
+class QueryDeadlineExceeded(CypherError):
+    """The query ran past its deadline and was stopped."""
+
+
+class ReadOnlyViolation(CypherError):
+    """A read-only query contains a clause that writes."""
+
+
+_WRITE_CLAUSES = (CreateClause, MergeClause, SetClause, DeleteClause)
+_WRITE_PROCEDURES = ("setnodevectorproperty", "setrelationshipvectorproperty")
+
+
+def writes_in(query) -> str | None:
+    """Name of the first clause that writes, or None when the query only reads."""
+    parts = query.parts if isinstance(query, UnionQuery) else (query,)
+    for part in parts:
+        for clause in part.clauses:
+            if isinstance(clause, _WRITE_CLAUSES):
+                name = type(clause).__name__.removesuffix("Clause").upper()
+                return "DETACH DELETE" if getattr(clause, "detach", False) else name
+            if isinstance(clause, CallClause):
+                lower = clause.name.lower()
+                if any(proc in lower for proc in _WRITE_PROCEDURES):
+                    return f"CALL {clause.name}"
+    return None
+
+
 class Executor:
-    def __init__(self, store: Any, params: dict[str, Any], updated_by: str = "cypher") -> None:
+    def __init__(
+        self,
+        store: Any,
+        params: dict[str, Any],
+        updated_by: str = "cypher",
+        *,
+        deadline_at: float | None = None,
+    ) -> None:
         self.store = store
         self.params = params
         self.updated_by = updated_by
+        self.deadline_at = deadline_at
         index = getattr(store, "_index", None)
         if index is None:
             raise CypherError("graph index is not built; open the store first")
         self.index = index
+
+    def check_deadline(self) -> None:
+        if self.deadline_at is not None and time.monotonic() > self.deadline_at:
+            raise QueryDeadlineExceeded("query deadline exceeded")
 
     def match_pattern(self, row: dict, pattern: Pattern) -> list[dict]:
         return match_pattern(self, row, pattern)
@@ -70,6 +110,7 @@ class Executor:
             out: list[dict[str, Any]] = []
             seen: set[Any] = set()
             for part in query.parts:
+                self.check_deadline()
                 for row in self._run_part(part):
                     if query.all:
                         out.append(row)
@@ -86,6 +127,7 @@ class Executor:
         rows: list[dict[str, Any]] = [{}]
         returned: list[dict[str, Any]] | None = None
         for clause in query.clauses:
+            self.check_deadline()
             handler = CLAUSE_HANDLERS.get(type(clause))
             if handler is None:
                 raise CypherError(
@@ -106,6 +148,7 @@ class Executor:
 def handle_match(ex: Executor, clause: MatchClause, rows: list[dict]) -> list[dict]:
     out: list[dict] = []
     for row in rows:
+        ex.check_deadline()
         matched = ex.match_pattern(row, clause.pattern)
         if clause.where is not None:
             matched = [r for r in matched if _truth(evaluate(clause.where, r, ex.params))]
@@ -167,6 +210,7 @@ def handle_return(ex: Executor, clause: ReturnClause, rows: list[dict]) -> list[
 def handle_unwind(ex: Executor, clause: UnwindClause, rows: list[dict]) -> list[dict]:
     out: list[dict] = []
     for row in rows:
+        ex.check_deadline()
         value = evaluate(clause.expr, row, ex.params)
         if value is None:
             continue
@@ -528,6 +572,7 @@ def match_pattern(self: Executor, row: dict, pattern: Pattern) -> list[dict]:
     start = _start_index(self, row, pattern)
     results: list[dict] = []
     for node in _node_candidates(self, row, pattern.nodes[start]):
+        self.check_deadline()
         base = dict(row)
         if not _bind_node(base, pattern.nodes[start], node, self.params):
             continue
@@ -553,6 +598,7 @@ def _match_edges(ex: Executor, row: dict, pattern: Pattern) -> list[dict]:
     left, right = pattern.nodes
     out: list[dict] = []
     for record in ex.index.edges.values():
+        ex.check_deadline()
         view = rel_view(record)
         if rel.types and view.type not in rel.types:
             continue
@@ -616,6 +662,7 @@ def _walk_to(
     if rel.direction == "both":
         direction = "both"
     for edge_view, neighbor in _walk_neighbors(ex, src, rel, direction):
+        ex.check_deadline()
         nxt = dict(row)
         if not _bind_rel(nxt, rel, edge_view, ex.params):
             continue

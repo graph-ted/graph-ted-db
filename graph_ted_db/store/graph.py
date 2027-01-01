@@ -1031,10 +1031,48 @@ class GraphStore(_GraphStoreAliases):
         parameters: dict[str, Any] | None = None,
         *,
         updated_by: str = "cypher",
+        read_only: bool = False,
+        deadline: float | None = None,
+        max_rows: int | None = None,
     ) -> list[dict[str, Any]]:
-        """Run an openCypher query (the supported subset). See docs/cypher.md."""
+        """Run an openCypher query (the supported subset). See docs/cypher.md.
+
+        Args:
+            cypher: The query text.
+            parameters: Values for `$name` parameters.
+            updated_by: Optional author string stored on records the query writes.
+            read_only: When true, refuse the query before it runs if it contains
+                CREATE, MERGE, SET, DELETE, DETACH DELETE, or a CALL that sets a
+                vector property. Raises `ReadOnlyViolation`.
+            deadline: Seconds the query may run, counted from when it starts
+                (after this call holds the store lock). The executor checks it
+                while it expands matches and between clauses, and raises
+                `QueryDeadlineExceeded` when it has passed. Nothing the query
+                wrote is kept.
+            max_rows: Return at most this many rows, taken from the start of the
+                result after ORDER BY, SKIP and LIMIT.
+        """
+        if not isinstance(read_only, bool):
+            raise TypeError("read_only must be True or False")
+        if deadline is not None:
+            if isinstance(deadline, bool) or not isinstance(deadline, (int, float)):
+                raise TypeError("deadline must be a number of seconds")
+            if not deadline > 0 or deadline == float("inf"):
+                raise ValueError("deadline must be a positive, finite number of seconds")
+        if max_rows is not None:
+            if isinstance(max_rows, bool) or not isinstance(max_rows, int):
+                raise TypeError("max_rows must be an integer")
+            if max_rows < 0:
+                raise ValueError("max_rows must be 0 or more")
         with self._lock():
-            return self._execute_unlocked(cypher, parameters or {}, updated_by=updated_by)
+            return self._execute_unlocked(
+                cypher,
+                parameters or {},
+                updated_by=updated_by,
+                read_only=read_only,
+                deadline=deadline,
+                max_rows=max_rows,
+            )
 
     def execute_many(
         self,
@@ -1070,6 +1108,9 @@ class GraphStore(_GraphStoreAliases):
         parameters: dict[str, Any],
         *,
         updated_by: str = "cypher",
+        read_only: bool = False,
+        deadline: float | None = None,
+        max_rows: int | None = None,
     ) -> list[dict[str, Any]]:
         from graph_ted_db.engine import execute_cypher
 
@@ -1078,7 +1119,15 @@ class GraphStore(_GraphStoreAliases):
             self._refresh_index_unlocked()
         started = self._begin_unlocked()
         try:
-            rows = execute_cypher(self, cypher, parameters, updated_by=updated_by)
+            rows = execute_cypher(
+                self,
+                cypher,
+                parameters,
+                updated_by=updated_by,
+                read_only=read_only,
+                deadline=deadline,
+                max_rows=max_rows,
+            )
             if started:
                 self._commit_unlocked()
             return rows

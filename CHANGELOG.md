@@ -6,6 +6,19 @@ version may include breaking changes; they are called out under **Changed**.
 
 ## [Unreleased]
 
+## [0.1.7] - not yet released (date set at release)
+
+### Added
+
+- Query limits on `GraphStore.execute`: `read_only=True` refuses a query that
+  writes (`CREATE`, `MERGE`, `SET`, `DELETE`, `DETACH DELETE`, or a `CALL` that
+  sets a vector property) with `ReadOnlyViolation` before it runs;
+  `deadline=<seconds>` stops a query that runs longer with
+  `QueryDeadlineExceeded` and rolls back anything it wrote; `max_rows=<n>`
+  returns at most `n` rows. All three are off by default. In-process only: the
+  command line, the HTTP endpoint and the Graphiti driver do not expose them.
+  See [Query limits](https://graph-ted.com/graph-ted-db/docs/cypher/#query-limits-deadline-row-cap-and-read-only).
+
 ## [0.1.6] - not yet released (date set at release)
 
 ### Upgrading to 0.1.6
@@ -273,7 +286,8 @@ First public release.
   or over HTTP.
 - Documentation site with `llms.txt` and `llms-full.txt`.
 
-[Unreleased]: https://github.com/graph-ted/graph-ted-db/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/graph-ted/graph-ted-db/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/graph-ted/graph-ted-db/compare/v0.1.6...HEAD
 [0.1.6]: https://github.com/graph-ted/graph-ted-db/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/graph-ted/graph-ted-db/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/graph-ted/graph-ted-db/compare/v0.1.3...v0.1.4

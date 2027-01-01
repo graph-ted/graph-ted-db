@@ -1,5 +1,12 @@
 # Upgrading
 
+## Upgrading to 0.1.7
+
+- No format change: 0.1.2 to 0.1.7 can share a folder.
+- No API change for existing calls. `GraphStore.execute` gains three optional
+  keyword arguments, `read_only`, `deadline` and `max_rows`, which are off by
+  default.
+
 ## Upgrading to 0.1.6
 
 - No format change: 0.1.2 to 0.1.6 can share a folder.
