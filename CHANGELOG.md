@@ -6,6 +6,8 @@ version may include breaking changes; they are called out under **Changed**.
 
 ## [Unreleased]
 
+## [0.1.7] - not yet released (date set at release)
+
 ### Added
 
 - Query limits on `GraphStore.execute`: `read_only=True` refuses a query that
@@ -284,7 +286,8 @@ First public release.
   or over HTTP.
 - Documentation site with `llms.txt` and `llms-full.txt`.
 
-[Unreleased]: https://github.com/graph-ted/graph-ted-db/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/graph-ted/graph-ted-db/compare/v0.1.7...HEAD
+[0.1.7]: https://github.com/graph-ted/graph-ted-db/compare/v0.1.6...HEAD
 [0.1.6]: https://github.com/graph-ted/graph-ted-db/compare/v0.1.5...v0.1.6
 [0.1.5]: https://github.com/graph-ted/graph-ted-db/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/graph-ted/graph-ted-db/compare/v0.1.3...v0.1.4
