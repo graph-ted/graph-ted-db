@@ -6,6 +6,22 @@ version may include breaking changes; they are called out under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- graphiti-core 1.0 driver operations (REQ-227): `GraphTedDbDriver` now supplies
+  the 11 operation objects that graphiti-core 1.0 requires (`entity_node_ops`,
+  `episode_node_ops`, `community_node_ops`, `saga_node_ops`, `entity_edge_ops`,
+  `episodic_edge_ops`, `community_edge_ops`, `has_episode_edge_ops`,
+  `next_episode_edge_ops`, `search_ops`, `graph_ops`), so the driver can be
+  constructed on graphiti-core 1.x and Graphiti's public `nodes` and `edges`
+  namespaces and `Graphiti.search` work against a graph-ted-db folder or HTTP
+  serve. Entity-edge reads return the matched node endpoints (`n.uuid` /
+  `m.uuid`) from directed matches instead of `startNode(e)` / `endNode(e)`,
+  which keeps the stored direction without those functions. Group deletes use
+  `DETACH DELETE` / `DELETE`, breadth-first search walks one hop per query, and
+  attribute lookup uses plain property names. graphiti-core 0.x installs are
+  unchanged. No version bump.
+
 ## [0.1.6] - not yet released (date set at release)
 
 ### Upgrading to 0.1.6
