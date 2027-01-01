@@ -68,6 +68,7 @@ curl -s http://127.0.0.1:8099/cypher -H 'Content-Type: application/json' \
 - **Folder = database** — nodes, edges, and embeddings as sharded JSONL; readable, backupable, syncable
 - **In-process API** — `put` / `get` / `iter` / `delete` without opening a network port
 - **openCypher queries** — `g.execute(...)` runs a documented subset of openCypher for graph-pattern queries ([openCypher subset](https://graph-ted.com/graph-ted-db/docs/cypher/))
+- **Query limits** — `g.execute(..., read_only=True, deadline=5, max_rows=50)` refuses writes, stops a query that runs past its deadline, and caps the rows returned ([query limits](https://graph-ted.com/graph-ted-db/docs/cypher/#query-limits-deadline-row-cap-and-read-only))
 - **Optional HTTP** — localhost endpoint for openCypher queries when another process needs the store ([HTTP docs](https://graph-ted.com/graph-ted-db/docs/http/))
 - **Sync-friendly** — multiple devices can write at once; last-write-wins per record; conflict-copy shards merged on read
 - **Optional signing** — per device, opt-in: signed bundles let readers spot edits after publishing and one device publishing as another ([Signatures](https://graph-ted.com/graph-ted-db/docs/format/#signatures-optional-gtsig-version-1))

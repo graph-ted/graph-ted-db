@@ -69,3 +69,43 @@ graph-ted-db cypher ./my-graph --params '{"group_id":"default"}' \
 
 graph-ted-db serve ./my-graph   # http://127.0.0.1:8099  — docs/http.md
 ```
+
+## Query limits: deadline, row cap and read-only
+
+`GraphStore.execute` takes three optional keyword arguments that bound one query.
+Each is off by default, so existing calls behave as before.
+
+```python
+rows = store.execute(
+    "MATCH (n:Entity {group_id: $group_id}) RETURN n.name AS name",
+    {"group_id": "default"},
+    read_only=True,  # refuse CREATE, MERGE, SET, DELETE and vector-writing CALL
+    deadline=5,      # seconds; raises QueryDeadlineExceeded when passed
+    max_rows=50,     # return at most 50 rows
+)
+```
+
+- **`read_only=True`** parses the query first and refuses it, before anything
+  runs, if it contains `CREATE`, `MERGE`, `SET`, `DELETE`, `DETACH DELETE`, or a
+  `CALL` that sets a vector property (`db.create.setNodeVectorProperty`,
+  `db.create.setRelationshipVectorProperty`), in any part of a `UNION`. It raises
+  `ReadOnlyViolation`, a subclass of `CypherError`. The store is not changed.
+- **`deadline=<seconds>`** is a positive, finite number of seconds, counted from
+  when the query starts running (after the call holds the store lock; time spent
+  waiting for the lock is not counted). The executor checks it while it expands
+  matches, while it scans relationships, and between clauses. When the deadline
+  has passed, the query stops with `QueryDeadlineExceeded`, a subclass of
+  `CypherError`, and anything the query wrote is rolled back. The check is
+  cooperative: one long step inside a single expression or sort is not
+  interrupted until the next check.
+- **`max_rows=<n>`** returns at most `n` rows, taken from the start of the result
+  after `ORDER BY`, `SKIP` and `LIMIT`. Aggregates are computed over all matched
+  rows first. The cap limits the returned rows, not the work: a query that builds
+  many intermediate rows still runs to the end unless a deadline stops it.
+
+A bad value raises `TypeError` or `ValueError` before the query runs.
+
+These limits are available in-process only. The `graph-ted-db cypher` command,
+the HTTP `/cypher` endpoint and the Graphiti driver do not expose them. The HTTP
+endpoint keeps its own `max_records`, which cuts the reply after the query has
+run.

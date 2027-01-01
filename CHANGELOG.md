@@ -6,6 +6,17 @@ version may include breaking changes; they are called out under **Changed**.
 
 ## [Unreleased]
 
+### Added
+
+- Query limits on `GraphStore.execute`: `read_only=True` refuses a query that
+  writes (`CREATE`, `MERGE`, `SET`, `DELETE`, `DETACH DELETE`, or a `CALL` that
+  sets a vector property) with `ReadOnlyViolation` before it runs;
+  `deadline=<seconds>` stops a query that runs longer with
+  `QueryDeadlineExceeded` and rolls back anything it wrote; `max_rows=<n>`
+  returns at most `n` rows. All three are off by default. In-process only: the
+  command line, the HTTP endpoint and the Graphiti driver do not expose them.
+  See [Query limits](https://graph-ted.com/graph-ted-db/docs/cypher/#query-limits-deadline-row-cap-and-read-only).
+
 ## [0.1.6] - not yet released (date set at release)
 
 ### Upgrading to 0.1.6

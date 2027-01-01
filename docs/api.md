@@ -72,3 +72,17 @@ store = GraphStore.open("./my-graph")
     options:
       show_root_heading: false
       show_if_no_docstring: true
+
+## QueryDeadlineExceeded
+
+::: graph_ted_db.QueryDeadlineExceeded
+    options:
+      show_root_heading: false
+      show_if_no_docstring: true
+
+## ReadOnlyViolation
+
+::: graph_ted_db.ReadOnlyViolation
+    options:
+      show_root_heading: false
+      show_if_no_docstring: true
