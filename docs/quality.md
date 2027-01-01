@@ -17,3 +17,8 @@ A crash loses at most the in-flight transaction: every committed transaction is 
 | 4 | 2.97 s | 112 ms | 3.7 ms | 1,030 | 12.4 MB |
 
 Size depends on the number of versions, not on the number of writers. In v2 the file count grew with writers × shards (up to 256 per writer per directory). v4 keeps at most `compact_after` bundles per writer per directory (default 4), so the count no longer follows the shard fanout. A device that only reads adds no files.
+
+## Graphiti public API guard
+
+The optional Graphiti driver is checked in CI against the documented public Graphiti modules.
+The check currently reports findings without failing the build. Run `python scripts/check_graphiti_api.py`; add `--enforce` to fail when it finds a violation. The allowlist and its upgrade steps are in [scripts/graphiti_api_guard.md](https://github.com/graph-ted/graph-ted-db/blob/main/scripts/graphiti_api_guard.md).
