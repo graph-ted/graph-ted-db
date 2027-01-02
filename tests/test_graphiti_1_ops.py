@@ -349,6 +349,58 @@ async def _bfs(tmp_path: Path):
     assert all(e.source_node_uuid in {a.uuid, b.uuid} for e in edges)
 
 
+def test_bfs_checks_groups_against_traversal_origin(tmp_path, monkeypatch):
+    monkeypatch.setenv("GRAPHITI_TELEMETRY_ENABLED", "false")
+    asyncio.run(_bfs_cross_group(tmp_path))
+
+
+async def _bfs_cross_group(tmp_path: Path):
+    from graphiti_core.edges import EntityEdge
+    from graphiti_core.nodes import EntityNode
+    from graphiti_core.search.search_filters import SearchFilters
+
+    driver = _driver(tmp_path)
+    other = "confirmed-writes-other-group"
+    nodes = {
+        name: EntityNode(name=name, group_id=group, labels=["Entity"], name_embedding=[0.1] * DIM)
+        for name, group in (
+            ("A", GROUP),
+            ("B", other),
+            ("C", other),
+            ("D", GROUP),
+            ("E", GROUP),
+        )
+    }
+    for node in nodes.values():
+        await driver.entity_node_ops.save(driver, node)
+    for src, dst in (("A", "B"), ("B", "C"), ("C", "D"), ("A", "E")):
+        await driver.entity_edge_ops.save(
+            driver,
+            EntityEdge(
+                group_id=nodes[src].group_id,
+                source_node_uuid=nodes[src].uuid,
+                target_node_uuid=nodes[dst].uuid,
+                name="REL",
+                fact=f"{src} rel {dst}",
+                fact_embedding=[0.1] * DIM,
+                created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+                episodes=[],
+            ),
+        )
+
+    async def names(starts, depth=3):
+        found = await driver.search_ops.node_bfs_search(
+            driver, [nodes[n].uuid for n in starts], SearchFilters(), depth
+        )
+        return sorted(n.name for n in found)
+
+    # A -> B -> C -> D: D returns to A's group; C is in another group even
+    # though B and C share that group.
+    assert await names(["A"]) == ["D", "E"]
+    assert await names(["B"], 2) == ["C"]
+    assert await names(["A", "B"]) == ["C", "D", "E"]
+
+
 def test_remaining_ops_round_trip_and_group_delete(tmp_path):
     asyncio.run(_remaining(tmp_path))
 

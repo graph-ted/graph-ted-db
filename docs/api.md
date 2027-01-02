@@ -101,7 +101,10 @@ source and `m.uuid` as the target) from a directed match, instead of
 `startNode(e)` / `endNode(e)`. A read that matches a relationship in either
 direction runs one directed match per direction, so the stored direction is
 kept. Group deletes use `DETACH DELETE` or `DELETE`. Breadth-first search walks
-one hop per query. Attribute lookup uses plain property names.
+one hop per query. Breadth-first node search returns only nodes whose group
+matches the group of the node where the traversal started, at every hop. When
+there are several starting nodes, each starting node is checked separately.
+Attribute lookup uses plain property names.
 
 On graphiti-core 0.x these properties are not added, and the driver behaves as
 before.

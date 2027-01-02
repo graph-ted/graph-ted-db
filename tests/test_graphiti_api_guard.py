@@ -84,6 +84,47 @@ class GraphitiApiGuardTests(unittest.TestCase):
                 self.assertTrue(source.startswith("https://"))
                 self.assertEqual(self.scan(f"import {module}\n"), [])
 
+    def test_driver_extension_modules(self):
+        allowed = [
+            "graphiti_core.driver.driver",
+            "graphiti_core.driver.operations",
+            "graphiti_core.driver.operations.community_edge_ops",
+            "graphiti_core.driver.operations.community_node_ops",
+            "graphiti_core.driver.operations.entity_edge_ops",
+            "graphiti_core.driver.operations.entity_node_ops",
+            "graphiti_core.driver.operations.episode_node_ops",
+            "graphiti_core.driver.operations.episodic_edge_ops",
+            "graphiti_core.driver.operations.episodic_edge_ops_base",
+            "graphiti_core.driver.operations.graph_ops",
+            "graphiti_core.driver.operations.graph_utils",
+            "graphiti_core.driver.operations.has_episode_edge_ops",
+            "graphiti_core.driver.operations.next_episode_edge_ops",
+            "graphiti_core.driver.operations.query_runner",
+            "graphiti_core.driver.operations.saga_node_ops",
+            "graphiti_core.driver.operations.search_ops",
+            "graphiti_core.driver.operations.simple_edge_ops",
+            "graphiti_core.errors",
+        ]
+        for module in allowed:
+            with self.subTest(module=module):
+                self.assertEqual(self.scan(f"import {module}\n"), [])
+        for module in (
+            "graphiti_core.driver.neo4j.operations",
+            "graphiti_core.driver.neo4j.operations.entity_node_ops",
+            "graphiti_core.driver.falkordb.operations",
+            "graphiti_core.driver.falkordb.operations.entity_node_ops",
+            "graphiti_core.driver.operations.unlisted_module",
+        ):
+            with self.subTest(module=module):
+                self.assertEqual(self.categories(f"import {module}\n"), ["internal-import"])
+        self.assertEqual(
+            self.categories("from graphiti_core.driver.driver import GraphDriver\n"), []
+        )
+        self.assertEqual(
+            self.categories("import graphiti_core.driver.driver as d\nd.GraphDriver = None\n"),
+            ["runtime-patch"],
+        )
+
     def test_internal_import_forms(self):
         cases = [
             "import graphiti_core.graphiti",

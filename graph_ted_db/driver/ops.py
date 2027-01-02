@@ -18,6 +18,8 @@ these adaptations:
   CALL { ... } IN TRANSACTIONS is not in the subset.
 * Breadth-first search walks one hop per query, because variable-length
   paths are not in the subset.
+  Breadth-first node search returns nodes in the same group as the node where
+  the traversal started.
 * Attribute lookup uses plain property names, because backtick-quoted
   property names are not in the subset.
 
@@ -1317,44 +1319,75 @@ class GraphTedDbSearchOperations(SearchOperations):
         )
         return [_entity_edge_from_record(r) for r in rows]
 
-    async def _walk(self, driver, origins: list[str], depth: int) -> list[dict[str, Any]]:
+    async def _walk(
+        self,
+        driver,
+        origins: list[str],
+        depth: int,
+        *,
+        by_origin_group: bool = False,
+    ) -> list[dict[str, Any]]:
         """Breadth-first walk over outgoing RELATES_TO and MENTIONS edges.
 
         Returns one record per traversed relationship on paths of 1..depth hops:
         edge uuid, relationship type, target uuid, whether the target is an
-        Entity, and the origin and target group ids.
+        Entity, and the origin and target group ids. With by_origin_group, the
+        origin group is that of the node where the traversal started, and each
+        path carries that group through every hop.
         """
         traversed: list[dict[str, Any]] = []
         frontier = list(dict.fromkeys(origins))
         seen = set(frontier)
-        for _ in range(max(depth, 0)):
+        carried: dict[Any, list[Any]] = {}
+        seen_groups: set[tuple[Any, Any]] = set()
+        for hop in range(max(depth, 0)):
             if not frontier:
                 break
+            source_field = "origin.uuid AS source, " if by_origin_group else ""
             rows = await _rows(
                 driver,
                 "UNWIND $frontier AS origin_uuid "
                 "MATCH (origin {uuid: origin_uuid})-[r:RELATES_TO|MENTIONS]->(t) "
-                "RETURN r.uuid AS edge, type(r) AS rel_type, t.uuid AS target, "
-                "labels(t) AS target_labels, origin.group_id AS origin_group, "
-                "t.group_id AS target_group",
+                "RETURN " + source_field + "r.uuid AS edge, type(r) AS rel_type, "
+                "t.uuid AS target, labels(t) AS target_labels, "
+                "origin.group_id AS origin_group, t.group_id AS target_group",
                 frontier=frontier,
             )
             nxt: list[str] = []
+            next_carried: dict[Any, list[Any]] = {}
+            if by_origin_group and hop == 0:
+                for row in rows:
+                    seen_groups.add((row["source"], row["origin_group"]))
             for row in rows:
-                traversed.append(
-                    {
-                        "edge": row["edge"],
-                        "rel_type": row["rel_type"],
-                        "target": row["target"],
-                        "target_is_entity": "Entity" in (row["target_labels"] or []),
-                        "origin_group": row["origin_group"],
-                        "target_group": row["target_group"],
-                    }
-                )
-                if row["target"] not in seen:
-                    seen.add(row["target"])
-                    nxt.append(row["target"])
+                if by_origin_group and hop > 0:
+                    groups = carried[row["source"]]
+                else:
+                    groups = [row["origin_group"]]
+                for group in groups:
+                    traversed.append(
+                        {
+                            "edge": row["edge"],
+                            "rel_type": row["rel_type"],
+                            "target": row["target"],
+                            "target_is_entity": "Entity" in (row["target_labels"] or []),
+                            "origin_group": group,
+                            "target_group": row["target_group"],
+                        }
+                    )
+                    target = row["target"]
+                    if by_origin_group:
+                        key = (target, group)
+                        if key not in seen_groups:
+                            seen_groups.add(key)
+                            if target not in next_carried:
+                                next_carried[target] = []
+                                nxt.append(target)
+                            next_carried[target].append(group)
+                    elif target not in seen:
+                        seen.add(target)
+                        nxt.append(target)
             frontier = nxt
+            carried = next_carried
         return traversed
 
     async def node_bfs_search(
@@ -1370,7 +1403,9 @@ class GraphTedDbSearchOperations(SearchOperations):
 
         if not bfs_origin_node_uuids or bfs_max_depth < 1:
             return []
-        traversed = await self._walk(driver, list(bfs_origin_node_uuids), bfs_max_depth)
+        traversed = await self._walk(
+            driver, list(bfs_origin_node_uuids), bfs_max_depth, by_origin_group=True
+        )
         candidates = sorted(
             {
                 t["target"]

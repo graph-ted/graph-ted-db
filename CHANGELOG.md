@@ -22,6 +22,12 @@ version may include breaking changes; they are called out under **Changed**.
   attribute lookup uses plain property names. graphiti-core 0.x installs are
   unchanged. No version bump.
 
+### Fixed
+
+- Breadth-first node search compares every reached node with the group of the
+  node where the traversal started, instead of the group at the start of each
+  hop (REQ-227). No version bump.
+
 ## [0.1.6] - not yet released (date set at release)
 
 ### Upgrading to 0.1.6
