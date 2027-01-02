@@ -131,6 +131,26 @@ class GraphTedDbSession(GraphDriverSession):
                 raise
 
 
+_OPS_NAMES = (
+    "entity_node_ops",
+    "episode_node_ops",
+    "community_node_ops",
+    "saga_node_ops",
+    "entity_edge_ops",
+    "episodic_edge_ops",
+    "community_edge_ops",
+    "has_episode_edge_ops",
+    "next_episode_edge_ops",
+    "search_ops",
+    "graph_ops",
+)
+
+
+def _graphiti_needs_ops() -> bool:
+    """True when the installed graphiti-core declares the 1.0 driver operations."""
+    return "entity_node_ops" in getattr(GraphDriver, "__abstractmethods__", frozenset())
+
+
 class GraphTedDbDriver(GraphDriver):
     provider = GraphProvider.NEO4J
     aoss_client = None
@@ -138,6 +158,7 @@ class GraphTedDbDriver(GraphDriver):
 
     def __init__(self, root: str | Path, *, data_dir: Path | None = None):
         super().__init__()
+        self._ops: Any = None
         raw = str(root).strip()
         if is_http_url(raw):
             self._http: str | None = normalize_base(raw)
@@ -211,3 +232,29 @@ class GraphTedDbDriver(GraphDriver):
             rows = await asyncio.to_thread(self.store.execute, "RETURN 1 AS ok")
         if not rows or rows[0].get("ok") not in (1, "1"):
             raise RuntimeError("graph-ted-db connectivity check failed")
+
+    def _operations(self) -> Any:
+        if self._ops is None:
+            from graph_ted_db.driver.ops import GraphTedDbOperations
+
+            self._ops = GraphTedDbOperations()
+        return self._ops
+
+
+def _ops_property(name: str) -> property:
+    def getter(self: GraphTedDbDriver) -> Any:
+        return getattr(self._operations(), name)
+
+    getter.__name__ = name
+    return property(getter)
+
+
+# graphiti-core 1.0 made these 11 properties abstract on GraphDriver.
+# graphiti-core 0.x does not have them, so they are added only for 1.x and
+# older installs keep the previous driver unchanged.
+if _graphiti_needs_ops():
+    for _name in _OPS_NAMES:
+        setattr(GraphTedDbDriver, _name, _ops_property(_name))
+    import abc
+
+    abc.update_abstractmethods(GraphTedDbDriver)

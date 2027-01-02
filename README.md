@@ -71,6 +71,7 @@ curl -s http://127.0.0.1:8099/cypher -H 'Content-Type: application/json' \
 - **Optional HTTP** — localhost endpoint for openCypher queries when another process needs the store ([HTTP docs](https://graph-ted.com/graph-ted-db/docs/http/))
 - **Sync-friendly** — multiple devices can write at once; last-write-wins per record; conflict-copy shards merged on read
 - **Optional signing** — per device, opt-in: signed bundles let readers spot edits after publishing and one device publishing as another ([Signatures](https://graph-ted.com/graph-ted-db/docs/format/#signatures-optional-gtsig-version-1))
+- **Optional Graphiti driver** — `GraphTedDbDriver` works with graphiti-core 0.x and 1.x; on 1.x it supplies the driver operations Graphiti calls ([API reference](https://graph-ted.com/graph-ted-db/docs/api/#graphiti-driver))
 - **NetworkX-style helpers** — `add_node`, `add_edge`, `neighbors`, and related methods on the same `GraphStore` (no algorithm suite)
 
 ## What it is and isn't

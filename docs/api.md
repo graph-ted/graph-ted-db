@@ -72,3 +72,36 @@ store = GraphStore.open("./my-graph")
     options:
       show_root_heading: false
       show_if_no_docstring: true
+
+## Graphiti driver
+
+`graph_ted_db.driver.GraphTedDbDriver` is an optional Graphiti `GraphDriver`.
+It needs graphiti-core installed in the process that constructs it; the base
+install of graph-ted-db does not depend on graphiti-core.
+
+graphiti-core 1.0 requires every driver to supply 11 operation objects. The
+driver supplies them from `graph_ted_db.driver.ops`:
+
+| Property | Records |
+|---|---|
+| `entity_node_ops` | Entity nodes |
+| `episode_node_ops` | Episodic nodes |
+| `community_node_ops` | Community nodes |
+| `saga_node_ops` | Saga nodes |
+| `entity_edge_ops` | `RELATES_TO` facts between entities |
+| `episodic_edge_ops` | `MENTIONS` links from episodes to entities |
+| `community_edge_ops` | `HAS_MEMBER` links |
+| `has_episode_edge_ops` | `HAS_EPISODE` links |
+| `next_episode_edge_ops` | `NEXT_EPISODE` links |
+| `search_ops` | Fulltext, similarity and breadth-first search |
+| `graph_ops` | Index maintenance (a no-op here) and bulk writes |
+
+Entity-edge reads return the endpoints of the matched nodes (`n.uuid` as the
+source and `m.uuid` as the target) from a directed match, instead of
+`startNode(e)` / `endNode(e)`. A read that matches a relationship in either
+direction runs one directed match per direction, so the stored direction is
+kept. Group deletes use `DETACH DELETE` or `DELETE`. Breadth-first search walks
+one hop per query. Attribute lookup uses plain property names.
+
+On graphiti-core 0.x these properties are not added, and the driver behaves as
+before.
