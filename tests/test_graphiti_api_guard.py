@@ -86,6 +86,39 @@ class GraphitiApiGuardTests(unittest.TestCase):
                 self.assertTrue(source.startswith("https://"))
                 self.assertEqual(self.scan(f"import {module}\n"), [])
 
+    def test_abstract_embedder_and_cross_encoder_packages(self):
+        packages = {
+            "graphiti_core.embedder": ("embedder", "EmbedderClient", "voyage"),
+            "graphiti_core.cross_encoder": ("cross_encoder", "CrossEncoderClient", "bge_reranker_client"),
+        }
+        allowed = self.config["allowed_modules"]
+        for package, (short, exported, other) in packages.items():
+            with self.subTest(package=package):
+                self.assertIn(package, allowed)
+                self.assertIn("package `__all__` exports the abstract client base meant to be implemented", allowed[package])
+                self.assertEqual(self.scan(f"from {package} import {exported}\n"), [])
+                self.assertEqual(self.scan(f"import {package}\n"), [])
+                for sub in ("client", other, "unlisted_module"):
+                    submodule = f"{package}.{sub}"
+                    self.assertNotIn(submodule, allowed)
+                    self.assertEqual(self.categories(f"import {submodule}\n"), ["internal-import"])
+                try:
+                    dist = importlib.metadata.distribution("graphiti-core")
+                except importlib.metadata.PackageNotFoundError:
+                    continue
+                if dist.version != "1.0.1":
+                    continue
+                source = Path(dist.locate_file(f"graphiti_core/{short}/__init__.py")).read_text(
+                    encoding="utf-8"
+                )
+                exports = []
+                for node in ast.parse(source).body:
+                    if isinstance(node, ast.Assign) and any(
+                        isinstance(target, ast.Name) and target.id == "__all__" for target in node.targets
+                    ):
+                        exports = ast.literal_eval(node.value)
+                self.assertIn(exported, exports)
+
     def test_driver_extension_modules(self):
         allowed = [
             "graphiti_core.driver.driver",

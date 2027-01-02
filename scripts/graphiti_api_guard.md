@@ -66,6 +66,7 @@ was removed in 1.0.1 and is excluded.
 | Module | Upstream example |
 |---|---|
 | `graphiti_core` | [v1.0.1 README.md line 236](https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L236) |
+| `graphiti_core.cross_encoder` (`CrossEncoderClient`, package level only) | [v1.0.1 cross_encoder/__init__.py](https://github.com/getzep/graphiti/blob/v1.0.1/graphiti_core/cross_encoder/__init__.py): package `__all__` exports the abstract client base meant to be implemented |
 | `graphiti_core.cross_encoder.gemini_reranker_client` | [v1.0.1 README.md line 524](https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L524) |
 | `graphiti_core.cross_encoder.openai_reranker_client` | [v1.0.1 README.md line 584](https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L584) |
 | `graphiti_core.driver.falkordb_driver` | [v1.0.1 README.md line 407](https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L407) |
@@ -73,6 +74,7 @@ was removed in 1.0.1 and is excluded.
 | `graphiti_core.driver.neptune_driver` | [v1.0.1 README.md line 431](https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L431) |
 | `graphiti_core.driver.relate_driver` | [v1.0.1 README.md line 237](https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L237) |
 | `graphiti_core.edges` | [v1.0.1 MIGRATION.md line 379](https://github.com/getzep/graphiti/blob/v1.0.1/MIGRATION.md#L379) |
+| `graphiti_core.embedder` (`EmbedderClient`, package level only) | [v1.0.1 embedder/__init__.py](https://github.com/getzep/graphiti/blob/v1.0.1/graphiti_core/embedder/__init__.py): package `__all__` exports the abstract client base meant to be implemented |
 | `graphiti_core.embedder.azure_openai` | [v1.0.1 README.md line 460](https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L460) |
 | `graphiti_core.embedder.gemini` | [v1.0.1 README.md line 523](https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L523) |
 | `graphiti_core.embedder.openai` | [v1.0.1 README.md line 583](https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L583) |

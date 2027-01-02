@@ -3,6 +3,7 @@
   "mode": "report",
   "allowed_modules": {
     "graphiti_core": "https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L236",
+    "graphiti_core.cross_encoder": "https://github.com/getzep/graphiti/blob/v1.0.1/graphiti_core/cross_encoder/__init__.py (package `__all__` exports the abstract client base meant to be implemented)",
     "graphiti_core.cross_encoder.gemini_reranker_client": "https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L524",
     "graphiti_core.cross_encoder.openai_reranker_client": "https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L584",
     "graphiti_core.driver.driver": "https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7",
@@ -24,6 +25,7 @@
     "graphiti_core.driver.query_executor": "https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L74",
     "graphiti_core.driver.relate_driver": "https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L237",
     "graphiti_core.edges": "https://github.com/getzep/graphiti/blob/v1.0.1/MIGRATION.md#L379",
+    "graphiti_core.embedder": "https://github.com/getzep/graphiti/blob/v1.0.1/graphiti_core/embedder/__init__.py (package `__all__` exports the abstract client base meant to be implemented)",
     "graphiti_core.embedder.azure_openai": "https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L460",
     "graphiti_core.embedder.gemini": "https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L523",
     "graphiti_core.embedder.openai": "https://github.com/getzep/graphiti/blob/v1.0.1/README.md#L583",
