@@ -177,6 +177,10 @@ jobs:
       - name: Install
         run: pip install -e ".[dev]"
 
+      # REQ-230: report-only until REQ-229 retires the runtime patches.
+      - name: Graphiti public API guard (report-only)
+        run: python scripts/check_graphiti_api.py
+
       - name: Test
         run: pytest
 
