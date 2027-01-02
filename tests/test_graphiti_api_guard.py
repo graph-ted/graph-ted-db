@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+import importlib.metadata
 import importlib.util
 import json
 import os
@@ -83,6 +85,90 @@ class GraphitiApiGuardTests(unittest.TestCase):
             with self.subTest(module=module):
                 self.assertTrue(source.startswith("https://"))
                 self.assertEqual(self.scan(f"import {module}\n"), [])
+
+    def test_driver_extension_modules(self):
+        allowed = [
+            "graphiti_core.driver.driver",
+            "graphiti_core.driver.operations",
+            "graphiti_core.driver.operations.community_edge_ops",
+            "graphiti_core.driver.operations.community_node_ops",
+            "graphiti_core.driver.operations.entity_edge_ops",
+            "graphiti_core.driver.operations.entity_node_ops",
+            "graphiti_core.driver.operations.episode_node_ops",
+            "graphiti_core.driver.operations.episodic_edge_ops",
+            "graphiti_core.driver.operations.graph_ops",
+            "graphiti_core.driver.operations.has_episode_edge_ops",
+            "graphiti_core.driver.operations.next_episode_edge_ops",
+            "graphiti_core.driver.operations.saga_node_ops",
+            "graphiti_core.driver.operations.search_ops",
+            "graphiti_core.driver.query_executor",
+            "graphiti_core.errors",
+        ]
+        for module in allowed:
+            with self.subTest(module=module):
+                self.assertEqual(self.scan(f"import {module}\n"), [])
+        for module in (
+            "graphiti_core.driver.neo4j.operations",
+            "graphiti_core.driver.neo4j.operations.entity_node_ops",
+            "graphiti_core.driver.falkordb.operations",
+            "graphiti_core.driver.falkordb.operations.entity_node_ops",
+            "graphiti_core.driver.operations.episodic_edge_ops_base",
+            "graphiti_core.driver.operations.graph_utils",
+            "graphiti_core.driver.operations.query_runner",
+            "graphiti_core.driver.operations.simple_edge_ops",
+            "graphiti_core.driver.operations.unlisted_module",
+        ):
+            with self.subTest(module=module):
+                self.assertEqual(self.categories(f"import {module}\n"), ["internal-import"])
+        self.assertEqual(
+            self.categories("from graphiti_core.driver.driver import GraphDriver\n"), []
+        )
+        self.assertEqual(
+            self.categories("import graphiti_core.driver.driver as d\nd.GraphDriver = None\n"),
+            ["runtime-patch"],
+        )
+
+    def test_operations_allowlist_matches_exported_abcs(self):
+        # graphiti_core/driver/operations/__init__.py at getzep/graphiti v1.0.1: __all__ -> module.
+        exported = {
+            "CommunityEdgeOperations": "graphiti_core.driver.operations.community_edge_ops",
+            "CommunityNodeOperations": "graphiti_core.driver.operations.community_node_ops",
+            "EntityEdgeOperations": "graphiti_core.driver.operations.entity_edge_ops",
+            "EntityNodeOperations": "graphiti_core.driver.operations.entity_node_ops",
+            "EpisodeNodeOperations": "graphiti_core.driver.operations.episode_node_ops",
+            "EpisodicEdgeOperations": "graphiti_core.driver.operations.episodic_edge_ops",
+            "GraphMaintenanceOperations": "graphiti_core.driver.operations.graph_ops",
+            "HasEpisodeEdgeOperations": "graphiti_core.driver.operations.has_episode_edge_ops",
+            "NextEpisodeEdgeOperations": "graphiti_core.driver.operations.next_episode_edge_ops",
+            "SagaNodeOperations": "graphiti_core.driver.operations.saga_node_ops",
+            "SearchOperations": "graphiti_core.driver.operations.search_ops",
+        }
+        prefix = "graphiti_core.driver.operations."
+        allowed = {m for m in self.config["allowed_modules"] if m.startswith(prefix)}
+        self.assertEqual(len(exported), 11)
+        self.assertEqual(allowed, set(exported.values()))
+
+        try:
+            dist = importlib.metadata.distribution("graphiti-core")
+        except importlib.metadata.PackageNotFoundError:
+            return
+        if dist.version != "1.0.1":
+            return
+        source = Path(dist.locate_file("graphiti_core/driver/operations/__init__.py")).read_text(
+            encoding="utf-8"
+        )
+        tree = ast.parse(source)
+        actual_exports = {}
+        actual_all = []
+        for node in tree.body:
+            if isinstance(node, ast.ImportFrom):
+                for alias in node.names:
+                    actual_exports[alias.asname or alias.name] = node.module
+            elif isinstance(node, ast.Assign) and any(
+                isinstance(target, ast.Name) and target.id == "__all__" for target in node.targets
+            ):
+                actual_all = ast.literal_eval(node.value)
+        self.assertEqual({name: actual_exports[name] for name in actual_all}, exported)
 
     def test_internal_import_forms(self):
         cases = [

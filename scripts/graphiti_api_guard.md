@@ -90,6 +90,36 @@ was removed in 1.0.1 and is excluded.
 | `graphiti_core.utils.bulk_utils` | [Graphiti docs: integrations/lang-graph-agent.md](https://help.getzep.com/v4/graphiti/integrations/lang-graph-agent.md) |
 | `graphiti_core.utils.maintenance.graph_data_operations` | [Graphiti docs: integrations/lang-graph-agent.md](https://help.getzep.com/v4/graphiti/integrations/lang-graph-agent.md) |
 
+### Driver extension interface (REQ-230)
+
+The driver-extension interface is also public. Source: getzep/graphiti `spec/driver-operations-redesign.md` at tag v1.0.1, [line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7): "adding a new DB backend is as simple as implementing a driver with the operations interfaces filled out".
+
+The 11 allowed submodules of `graphiti_core.driver.operations` define exactly the 11 ABCs in `__all__` of [the v1.0.1 package](https://github.com/getzep/graphiti/blob/v1.0.1/graphiti_core/driver/operations/__init__.py).
+
+`graphiti_core.driver.query_executor` defines `QueryExecutor` and `Transaction`, which the operations ABCs use ([v1.0.1 spec, lines 66-74](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L66-L74), [line 107](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L107)).
+
+| Module | Upstream source |
+|---|---|
+| `graphiti_core.driver.driver` (`GraphDriver`) | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.operations` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.operations.community_edge_ops` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.operations.community_node_ops` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.operations.entity_edge_ops` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.operations.entity_node_ops` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.operations.episode_node_ops` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.operations.episodic_edge_ops` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.operations.graph_ops` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.operations.has_episode_edge_ops` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.operations.next_episode_edge_ops` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.operations.saga_node_ops` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.operations.search_ops` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+| `graphiti_core.driver.query_executor` (`QueryExecutor`, `Transaction`) | [v1.0.1 spec/driver-operations-redesign.md line 74](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L74) |
+| `graphiti_core.errors` | [v1.0.1 spec/driver-operations-redesign.md line 7](https://github.com/getzep/graphiti/blob/v1.0.1/spec/driver-operations-redesign.md#L7) |
+
+The helper modules `graphiti_core.driver.operations.episodic_edge_ops_base`, `graphiti_core.driver.operations.graph_utils`, `graphiti_core.driver.operations.query_runner` and `graphiti_core.driver.operations.simple_edge_ops` are not allowed.
+
+Vendor-specific `graphiti_core.driver.neo4j.operations.*` and `graphiti_core.driver.falkordb.operations.*` modules are not allowed.
+
 The `known_modules` list in the JSON file enumerates the modules shipped in
 graphiti-core `1.0.1`. It only lets the scanner distinguish a
 submodule from a class or function; being listed there does not make a module allowed.
